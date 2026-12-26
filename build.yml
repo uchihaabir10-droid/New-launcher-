@@ -1,0 +1,653 @@
+name: Build Launcher
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Make project
+        run: |
+          mkdir -p app/src/main/java/com/my/launcher
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+              namespace 'com.my.launcher'
+              compileOptions { encoding 'UTF-8' }
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.my.launcher'
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 6
+                  versionName '6.0'
+              }
+          }
+          EOF
+          mkdir -p app/src/main/res/drawable
+          base64 -d > app/src/main/res/drawable/icon.png <<'EOF'
+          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
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+            <queries>
+              <intent>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+              </intent>
+            </queries>
+            <application android:label="Aralab Launcher" android:icon="@drawable/icon"
+                android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:launchMode="singleTask">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.HOME" />
+                  <category android:name="android.intent.category.DEFAULT" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/my/launcher/MainActivity.java <<'EOF'
+          package com.my.launcher;
+
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.*;
+          import android.graphics.*;
+          import android.graphics.drawable.Drawable;
+          import android.net.Uri;
+          import android.os.*;
+          import android.provider.Settings;
+          import android.view.*;
+          import java.text.SimpleDateFormat;
+          import java.util.*;
+
+          public class MainActivity extends Activity {
+              private final int[] colors = {0xFF00FFC8, 0xFFFF2E88, 0xFF4DA6FF, 0xFFFFC400};
+              private final String[] modes = {"ALL", "GAMES", "FAV"};
+              private final List<ResolveInfo> all = new ArrayList<>();
+              private final List<ResolveInfo> shown = new ArrayList<>();
+              private final Map<String, Drawable> icons = new HashMap<>();
+              private SharedPreferences prefs;
+              private Home home;
+              private int mode, level;
+              private float temp;
+              private long born, opened;
+
+              private boolean on(String k, boolean def) { return prefs.getBoolean(k, def); }
+
+              private boolean saver() {
+                  return on("saver", false) || (level > 0 && level <= 15) || temp >= 43;
+              }
+
+              private long freeMb() {
+                  ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+                  ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+                  return m.availMem / 1048576;
+              }
+
+              private void boost() {
+                  final long before = freeMb();
+                  ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                  for (ResolveInfo a : all) {
+                      String pkg = a.activityInfo.packageName;
+                      if (!pkg.equals(getPackageName())) am.killBackgroundProcesses(pkg);
+                  }
+                  home.postDelayed(() -> android.widget.Toast.makeText(this,
+                          "RAM free: " + before + " MB -> " + freeMb() + " MB",
+                          android.widget.Toast.LENGTH_LONG).show(), 1200);
+              }
+
+              @Override
+              protected void onActivityResult(int req, int res, Intent data) {
+                  if (req != 7 || res != RESULT_OK || data == null) return;
+                  java.util.ArrayList<String> words =
+                          data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                  if (words == null || words.isEmpty()) return;
+                  String q = words.get(0).toLowerCase().replace("open ", "").replace(" ", "");
+                  if (q.equals("boost")) { boost(); return; }
+                  if (q.equals("settings")) { home.post(() -> settings()); return; }
+                  if (q.equals("apps")) {
+                      home.post(() -> { home.wheel = true; home.opened = SystemClock.uptimeMillis(); home.invalidate(); });
+                      return;
+                  }
+                  ResolveInfo found = null;
+                  for (ResolveInfo a : all) {
+                      String name = a.loadLabel(getPackageManager()).toString().toLowerCase().replace(" ", "");
+                      if (name.equals(q)) { found = a; break; }
+                      if (found == null && !q.isEmpty() && name.contains(q)) found = a;
+                  }
+                  if (found != null) open(found);
+                  else android.widget.Toast.makeText(this, "Not found: " + words.get(0),
+                          android.widget.Toast.LENGTH_SHORT).show();
+              }
+
+              private void settings() {
+                  String[] items = {"Battery saver: " + (on("saver", false) ? "ON" : "OFF"),
+                          "Animation: " + (on("anim", true) ? "ON" : "OFF"),
+                          "Big wheel: " + (on("big", false) ? "ON" : "OFF"),
+                          "Color: " + (prefs.getInt("color", 4) == 4 ? "RGB AUTO" : "FIXED " + (prefs.getInt("color", 4) + 1))};
+                  new AlertDialog.Builder(this).setTitle("Settings").setItems(items, (dg, w) -> {
+                      SharedPreferences.Editor e = prefs.edit();
+                      if (w == 0) e.putBoolean("saver", !on("saver", false));
+                      if (w == 1) e.putBoolean("anim", !on("anim", true));
+                      if (w == 2) e.putBoolean("big", !on("big", false));
+                      if (w == 3) e.putInt("color", (prefs.getInt("color", 4) + 1) % 5);
+                      e.apply();
+                      home.invalidate();
+                      settings();
+                  }).setPositiveButton("Done", null).show();
+              }
+
+              private int neon() {
+                  int c = prefs.getInt("color", 4);
+                  if (c < 4) return colors[c];
+                  float hue = on("anim", true) && !saver() ? (SystemClock.uptimeMillis() % 12000) / 12000f * 360 : 170;
+                  return Color.HSVToColor(new float[]{hue, 0.85f, 1f});
+              }
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  prefs = getSharedPreferences("neon", MODE_PRIVATE);
+                  requestWindowFeature(Window.FEATURE_NO_TITLE);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                  if (Build.VERSION.SDK_INT >= 28) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
+                      getWindow().setAttributes(lp);
+                  }
+                  born = SystemClock.uptimeMillis();
+                  home = new Home(this);
+                  setContentView(home);
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  PackageManager pm = getPackageManager();
+                  Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                  all.clear();
+                  all.addAll(pm.queryIntentActivities(main, 0));
+                  Collections.sort(all, new ResolveInfo.DisplayNameComparator(pm));
+                  icons.clear();
+                  home.wheel = false;
+                  filter();
+              }
+
+              @Override
+              public void onBackPressed() {
+                  home.wheel = false;
+                  home.invalidate();
+              }
+
+              private boolean isFav(ResolveInfo a) {
+                  return prefs.getBoolean("fav_" + a.activityInfo.packageName, false);
+              }
+
+              private boolean isGame(ResolveInfo a) {
+                  ApplicationInfo i = a.activityInfo.applicationInfo;
+                  boolean auto = (i.flags & ApplicationInfo.FLAG_IS_GAME) != 0
+                          || (Build.VERSION.SDK_INT >= 26 && i.category == ApplicationInfo.CATEGORY_GAME);
+                  return prefs.getBoolean("game_" + i.packageName, auto);
+              }
+
+              private void filter() {
+                  shown.clear();
+                  for (ResolveInfo a : all) {
+                      if (mode == 1 && !isGame(a)) continue;
+                      if (mode == 2 && !isFav(a)) continue;
+                      shown.add(a);
+                  }
+                  home.offset = 0;
+                  home.speed = 0;
+                  home.invalidate();
+              }
+
+              private void open(ResolveInfo a) {
+                  Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                  i.setComponent(new ComponentName(a.activityInfo.packageName, a.activityInfo.name));
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  try {
+                      startActivity(i);
+                  } catch (Exception e) {
+                      home.invalidate();
+                  }
+              }
+
+              private void menu(ResolveInfo a) {
+                  String pkg = a.activityInfo.packageName;
+                  String[] items = {isFav(a) ? "Remove from FAV" : "Add to FAV",
+                          isGame(a) ? "Remove from GAMES" : "Add to GAMES", "App info"};
+                  new AlertDialog.Builder(this).setTitle(a.loadLabel(getPackageManager()))
+                          .setItems(items, (d, w) -> {
+                              if (w == 0) prefs.edit().putBoolean("fav_" + pkg, !isFav(a)).apply();
+                              if (w == 1) prefs.edit().putBoolean("game_" + pkg, !isGame(a)).apply();
+                              if (w == 2) startActivity(new Intent(
+                                      Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+                              filter();
+                          }).show();
+              }
+
+              private class Home extends View {
+                  boolean wheel;
+                  float offset, speed;
+                  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  private final Path path = new Path();
+                  private final GestureDetector touch;
+                  private final float d = getResources().getDisplayMetrics().density;
+
+                  Home(Context c) {
+                      super(c);
+                      touch = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
+                          public boolean onDown(MotionEvent e) {
+                              speed = 0;
+                              return true;
+                          }
+
+                          public boolean onScroll(MotionEvent a, MotionEvent e, float dx, float dy) {
+                              if (wheel) {
+                                  // turn the wheel by the change of finger angle around the centre
+                                  double now = Math.atan2(e.getY() - cy(), e.getX() - cx());
+                                  double before = Math.atan2(e.getY() + dy - cy(), e.getX() + dx - cx());
+                                  double turn = Math.toDegrees(now - before);
+                                  if (turn > 180) turn -= 360;
+                                  if (turn < -180) turn += 360;
+                                  offset -= (float) turn / 36f;
+                                  buzz();
+                                  invalidate();
+                              }
+                              return true;
+                          }
+
+                          public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) {
+                              if (wheel) {
+                                  float x = e.getX() - cx(), y = e.getY() - cy();
+                                  float spin = (x * vy - y * vx) / Math.max(1f, x * x + y * y);
+                                  speed = -(float) Math.toDegrees(spin) / 36f / 30f;
+                              }
+                              return true;
+                          }
+
+                          public boolean onSingleTapUp(MotionEvent e) {
+                              tap(e.getX(), e.getY());
+                              return true;
+                          }
+
+                          public void onLongPress(MotionEvent e) {
+                              if (wheel) {
+                                  ResolveInfo a = at(e.getX(), e.getY());
+                                  if (a != null) menu(a);
+                              } else {
+                                  settings();
+                              }
+                          }
+                      });
+                  }
+
+                  public boolean onTouchEvent(MotionEvent e) {
+                      return touch.onTouchEvent(e);
+                  }
+
+                  float cx() { return getWidth() / 2f; }
+                  float cy() { return getHeight() * 0.55f; }
+                  private int lastStep;
+
+                  private void buzz() {
+                      int step = Math.round(offset);
+                      if (step != lastStep) {
+                          lastStep = step;
+                          performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY,
+                                  HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                      }
+                  }
+
+                  private void voice() {
+                      Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                      i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                              android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                      i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say app name");
+                      try {
+                          startActivityForResult(i, 7);
+                      } catch (ActivityNotFoundException e) {
+                          android.widget.Toast.makeText(MainActivity.this, "Voice input not available",
+                                  android.widget.Toast.LENGTH_SHORT).show();
+                      }
+                  }
+
+                  private void infinity(Canvas c) {
+                      long ms = on("anim", true) && !saver() ? SystemClock.uptimeMillis() : 0;
+                      float a = getWidth() * 0.47f;
+                      p.setStyle(Paint.Style.STROKE);
+                      p.setStrokeCap(Paint.Cap.ROUND);
+                      float px = cx() + a, py = cy();
+                      for (int i = 1; i <= 120; i++) {
+                          double t = i * Math.PI * 2 / 120;
+                          double k = 1 + Math.sin(t) * Math.sin(t);
+                          float x = cx() + (float) (a * Math.cos(t) / k);
+                          float y = cy() + (float) (a * 1.5 * Math.sin(t) * Math.cos(t) / k);
+                          float hue = (i * 3 + ms / 12f) % 360;
+                          float flow = 0.5f + 0.5f * (float) Math.sin(i * Math.PI / 15 - ms / 180.0);
+                          p.setColor(Color.HSVToColor(40, new float[]{hue, 0.9f, 1f}));
+                          p.setStrokeWidth(30 * d);
+                          c.drawLine(px, py, x, y, p);
+                          p.setColor(Color.HSVToColor(90 + (int) (150 * flow), new float[]{hue, 0.85f, 1f}));
+                          p.setStrokeWidth((5 + 11 * flow) * d);
+                          c.drawLine(px, py, x, y, p);
+                          px = x;
+                          py = y;
+                      }
+                      p.setStrokeCap(Paint.Cap.BUTT);
+                  }
+
+                  float radius() { return getWidth() * (on("big", false) ? 0.40f : 0.36f); }
+                  float ease() {
+                      float g = on("anim", true) ? Math.min(1f, (SystemClock.uptimeMillis() - opened) / 500f) : 1f;
+                      return 1 - (1 - g) * (1 - g) * (1 - g);
+                  }
+
+                  // where app i sits on the wheel, or null when it is not visible
+                  private float[] spot(int i) {
+                      int n = shown.size();
+                      float pos = ((i - offset) % n + n) % n;
+                      if (pos >= n / 2f) pos -= n;
+                      if (pos < -5 || pos >= 5) return null;
+                      double angle = Math.toRadians(-90 + pos * 36 - (1 - ease()) * 220);
+                      float r = radius() * ease();
+                      return new float[]{cx() + r * (float) Math.cos(angle),
+                              cy() + r * (float) Math.sin(angle), Math.max(0, 1 - Math.abs(pos))};
+                  }
+
+                  private ResolveInfo at(float x, float y) {
+                      for (int i = 0; i < shown.size(); i++) {
+                          float[] s = spot(i);
+                          if (s != null && Math.hypot(x - s[0], y - s[1]) < 32 * d) return shown.get(i);
+                      }
+                      return null;
+                  }
+
+                  private void tap(float x, float y) {
+                      float low = getHeight() - 70 * d;
+                      if (!wheel) {
+                          if (Math.hypot(x - cx(), y - (low - 65 * d)) < 25 * d) {
+                              voice();
+                              return;
+                          }
+                          boolean core = Math.hypot(x - cx(), y - cy()) < radius() * 0.6f;
+                          if (core || Math.hypot(x - cx(), y - low) < 45 * d) {
+                              wheel = true;
+                              opened = SystemClock.uptimeMillis();
+                          } else if (y > low - 40 * d && x < getWidth() * 0.3f) {
+                              settings();
+                          } else if (y > low - 40 * d && x > getWidth() * 0.7f) {
+                              boost();
+                          }
+                      } else if (Math.hypot(x - cx(), y - cy()) < radius() * 0.55f) {
+                          mode = (mode + 1) % modes.length;
+                          filter();
+                          opened = SystemClock.uptimeMillis();
+                      } else {
+                          ResolveInfo a = at(x, y);
+                          if (a != null) open(a);
+                          else if (y > getHeight() - 140 * d) wheel = false;
+                      }
+                      invalidate();
+                  }
+
+                  private void text(Canvas c, String s, float x, float y, float size, int color, Paint.Align align) {
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(color);
+                      p.setTextSize(size * d);
+                      p.setTextAlign(align);
+                      p.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+                      c.drawText(s, x, y, p);
+                  }
+
+                  private void liquid(Canvas c, int neon) {
+                      float t = on("anim", true) && !saver() ? (SystemClock.uptimeMillis() % 4000) / 4000f * (float) (Math.PI * 2) : 0;
+                      float w = getWidth(), h = getHeight();
+                      for (int k = 0; k < 3; k++) {
+                          float base = h * (0.62f + k * 0.09f);
+                          path.reset();
+                          path.moveTo(0, h);
+                          for (int i = 0; i <= 40; i++) {
+                              double a = i / 40.0 * Math.PI * 2 + (k % 2 == 0 ? t : -t) + k * 2;
+                              path.lineTo(w * i / 40f, base + (float) Math.sin(a) * 22 * d);
+                          }
+                          path.lineTo(w, h);
+                          path.close();
+                          p.setStyle(Paint.Style.FILL);
+                          p.setColor((neon & 0x00FFFFFF) | 0x22000000);
+                          c.drawPath(path, p);
+                      }
+                  }
+
+                  private void stats(Canvas c, int neon) {
+                      Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                      if (b == null) return;
+                      level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100
+                              / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+                      int h = b.getIntExtra(BatteryManager.EXTRA_HEALTH, 0);
+                      String health = h == BatteryManager.BATTERY_HEALTH_GOOD ? "GOOD"
+                              : h == BatteryManager.BATTERY_HEALTH_OVERHEAT ? "OVERHEAT"
+                              : h == BatteryManager.BATTERY_HEALTH_COLD ? "COLD"
+                              : h == BatteryManager.BATTERY_HEALTH_DEAD ? "DEAD"
+                              : h == BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE ? "OVER VOLT" : "UNKNOWN";
+                      temp = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+                      float x = getWidth() - 16 * d;
+                      text(c, "BATTERY " + level + "%", x, 90 * d, 15, neon, Paint.Align.RIGHT);
+                      text(c, "HEALTH " + health, x, 112 * d, 13, Color.WHITE, Paint.Align.RIGHT);
+                      text(c, "TEMP " + temp + "°C", x, 132 * d, 13, Color.WHITE, Paint.Align.RIGHT);
+                      android.os.StatFs f = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+                      android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                      android.net.NetworkInfo n = cm.getActiveNetworkInfo();
+                      text(c, String.format(Locale.US, "RAM %.2f GB FREE", freeMb() / 1024f), x, 154 * d, 12, Color.WHITE, Paint.Align.RIGHT);
+                      text(c, "STORAGE " + f.getAvailableBytes() / 1073741824L + " GB FREE", x, 172 * d, 12, Color.WHITE, Paint.Align.RIGHT);
+                      text(c, n != null && n.isConnected() ? "NET " + n.getTypeName() : "NET OFF", x, 190 * d, 12, Color.WHITE, Paint.Align.RIGHT);
+                      if (saver()) text(c, "SAVER ON", x, 208 * d, 12, Color.YELLOW, Paint.Align.RIGHT);
+                  }
+
+                  private void core(Canvas c, int neon) {
+                      float x = cx(), y = cy(), r = radius() * 0.6f;
+                      long ms = on("anim", true) && !saver() ? SystemClock.uptimeMillis() : 0;
+                      c.save();
+                      path.reset();
+                      path.addCircle(x, y, r, Path.Direction.CW);
+                      c.clipPath(path);
+                      path.reset();
+                      path.moveTo(x - r, y + r);
+                      for (int i = 0; i <= 30; i++) {
+                          path.lineTo(x - r + r * i / 15f,
+                                  y + r - 2 * r * level / 100f + (float) Math.sin(i / 3.0 + ms / 250.0) * 7 * d);
+                      }
+                      path.lineTo(x + r, y + r);
+                      path.close();
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor((neon & 0x00FFFFFF) | 0x77000000);
+                      c.drawPath(path, p);
+                      c.restore();
+                      rings(c, neon, r + 10 * d);
+                      text(c, level + "%", x, y + 8 * d, 30, Color.WHITE, Paint.Align.CENTER);
+                      text(c, "POWER CORE", x, y + 30 * d, 11, neon, Paint.Align.CENTER);
+                  }
+
+                  private void rings(Canvas c, int neon, float r) {
+                      long ms = on("anim", true) && !saver() ? SystemClock.uptimeMillis() : 0;
+                      p.setStyle(Paint.Style.STROKE);
+                      for (int k = 0; k < 3; k++) {
+                          float rr = r + k * 7 * d;
+                          float start = (ms / (8f + k * 5) % 360) * (k == 1 ? -1 : 1);
+                          p.setStrokeWidth((4 - k) * d);
+                          p.setColor((neon & 0x00FFFFFF) | ((0xFF - k * 0x55) << 24));
+                          for (int j = 0; j < 3; j++) {
+                              c.drawArc(cx() - rr, cy() - rr, cx() + rr, cy() + rr, start + j * 120, 75, false, p);
+                          }
+                      }
+                      p.setStyle(Paint.Style.FILL);
+                      p.setColor(Color.WHITE);
+                      for (int j = 0; j < 6; j++) {
+                          double a = ms / 900.0 + j * Math.PI / 3;
+                          c.drawCircle(cx() + (r + 7 * d) * (float) Math.cos(a), cy() + (r + 7 * d) * (float) Math.sin(a), 2 * d, p);
+                      }
+                  }
+
+                  protected void onDraw(Canvas c) {
+                      int neon = neon();
+                      c.drawColor(0xFF06071A);
+                      liquid(c, neon);
+                      long age = SystemClock.uptimeMillis() - born;
+                      if (age < 3000) {
+                          float hue = (age / 4f) % 360;
+                          float size = 20 * Math.min(1f, 0.5f + age / 1000f);
+                          text(c, "created by", cx(), cy() - 30 * d, 16, Color.WHITE, Paint.Align.CENTER);
+                          p.setShader(new LinearGradient(0, 0, getWidth(), 0, new int[]{
+                                  Color.HSVToColor(new float[]{hue, 1, 1}),
+                                  Color.HSVToColor(new float[]{(hue + 120) % 360, 1, 1}),
+                                  Color.HSVToColor(new float[]{(hue + 240) % 360, 1, 1})}, null, Shader.TileMode.MIRROR));
+                          text(c, "aralabgaming", cx(), cy() + 10 * d, size * 1.5f, Color.WHITE, Paint.Align.CENTER);
+                          p.setShader(null);
+                          postInvalidateDelayed(16);
+                          return;
+                      }
+
+                      Date now = new Date();
+                      text(c, new SimpleDateFormat("hh:mm:ss a", Locale.US).format(now),
+                              16 * d, 40 * d, 24, neon, Paint.Align.LEFT);
+                      text(c, new SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).format(now),
+                              16 * d, 62 * d, 13, Color.WHITE, Paint.Align.LEFT);
+                      stats(c, neon);
+
+                      infinity(c);
+                      if (wheel) {
+                          if (Math.abs(speed) > 0.002f) {
+                              offset += speed;
+                              buzz();
+                              speed *= 0.92f;
+                          }
+                          rings(c, neon, radius() * 0.52f);
+                          p.setStyle(Paint.Style.STROKE);
+                          p.setStrokeWidth(2 * d);
+                          p.setColor((neon & 0x00FFFFFF) | 0x66000000);
+                          c.drawCircle(cx(), cy(), radius() * ease(), p);
+                          text(c, modes[mode], cx(), cy() - 6 * d, 20, neon, Paint.Align.CENTER);
+                          text(c, "tap: change", cx(), cy() + 16 * d, 11, Color.GRAY, Paint.Align.CENTER);
+                          PackageManager pm = getPackageManager();
+                          for (int i = 0; i < shown.size(); i++) {
+                              float[] s = spot(i);
+                              if (s == null) continue;
+                              ResolveInfo a = shown.get(i);
+                              String key = a.activityInfo.packageName + a.activityInfo.name;
+                              Drawable icon = icons.get(key);
+                              if (icon == null) {
+                                  icon = a.loadIcon(pm);
+                                  icons.put(key, icon);
+                              }
+                              int r = (int) ((23 + 9 * s[2]) * d * ease()), x = (int) s[0], y = (int) s[1];
+                              p.setStyle(Paint.Style.FILL);
+                              p.setColor((neon & 0x00FFFFFF) | ((0x30 + (int) (s[2] * 0x70)) << 24));
+                              c.drawCircle(x, y, r + 7 * d, p);
+                              icon.setBounds(x - r, y - r, x + r, y + r);
+                              icon.draw(c);
+                              String name = a.loadLabel(pm).toString();
+                              if (name.length() > 9) name = name.substring(0, 8) + "…";
+                              text(c, name, x, y + r + 13 * d, 10, Color.WHITE, Paint.Align.CENTER);
+                          }
+                          text(c, "CLOSE", cx(), getHeight() - 60 * d, 14, neon, Paint.Align.CENTER);
+                      } else {
+                          core(c, neon);
+                          float y = getHeight() - 70 * d;
+                          p.setStyle(Paint.Style.STROKE);
+                          p.setStrokeWidth(3 * d);
+                          p.setColor(neon);
+                          c.drawCircle(cx(), y, 36 * d, p);
+                          text(c, "APPS", cx(), y + 5 * d, 14, neon, Paint.Align.CENTER);
+                          text(c, "( VOICE )", cx(), y - 60 * d, 15, Color.WHITE, Paint.Align.CENTER);
+                          text(c, "SETTINGS", 16 * d, y + 5 * d, 14, neon, Paint.Align.LEFT);
+                          text(c, "BOOST", getWidth() - 16 * d, y + 5 * d, 14, neon, Paint.Align.RIGHT);
+                      }
+                      postInvalidateDelayed(Math.abs(speed) > 0.002f ? 16 : saver() || !on("anim", true) ? 1000 : 22);
+                  }
+              }
+          }
+          EOF
+      - name: Build
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AralabLauncher
+          path: app/build/outputs/apk/debug/app-debug.apk
